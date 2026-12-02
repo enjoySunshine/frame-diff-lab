@@ -1,0 +1,32 @@
+{
+  "name": "frame-diff-lab",
+  "version": "8.0.0",
+  "type": "module",
+  "description": "Two stage frames and the pixels that do not match.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "bin": {
+    "pixelmatch": "bin/pixelmatch"
+  },
+  "files": [
+    "bin/pixelmatch",
+    "index.d.ts"
+  ],
+  "dependencies": {
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.2.1",
+    "eslint-config-mourner": "^4.1.0",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "image",
+    "comparison",
+    "diff"
+  ],
+  "license": "ISC"
+}
