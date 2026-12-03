@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帧差账本 · 8×5 红灯叠帧 / 左绿右红四点 / 6×4 黄列 / 黑对灰23</title>
+<style>
+  :root{
+    --bg:#0f1115;
+    --bg-soft:#14171e;
+    --card:#171b24;
+    --card-2:#1d2230;
+    --line:#2b3140;
+    --line-soft:#232836;
+    --ink:#e7eaf2;
+    --ink-dim:#a6afc2;
+    --ink-faint:#79839a;
+    --cyan:#67e8f9;
+    --cyan-deep:#0e7490;
+    --green:#00ff00;
+    --red:#ff0000;
+    --yellow:#ffff00;
+    --amber:#fbbf24;
+    --blue:#38bdf8;
+    --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 78% -8%, rgba(56,189,248,.09), transparent 60%),
+      radial-gradient(900px 480px at 8% 4%, rgba(255,0,0,.06), transparent 55%),
+      var(--bg);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  code{font-family:var(--mono);font-size:.86em;background:#0c0f16;border:1px solid var(--line-soft);border-radius:5px;padding:.12em .42em;color:#cdd6ea;}
+  a{color:var(--cyan);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{max-width:1220px;margin:0 auto;padding:0 22px;}
+
+  /* ---------- top nav ---------- */
+  .topnav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(15,17,21,.88);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .topnav .wrap{display:flex;align-items:center;gap:14px;min-height:52px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px;}
+  .brand{font-weight:800;letter-spacing:.04em;font-size:15px;white-space:nowrap;}
+  .brand .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:-1px;
+    background:linear-gradient(135deg,#dc1e1e 0 50%,#00ff00 50% 75%,#ff0000 75%);box-shadow:0 0 10px rgba(255,0,0,.5);}
+  .nav-links{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;}
+  .nav-links a{
+    color:var(--ink-dim);font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap;
+  }
+  .nav-links a:hover{color:var(--ink);border-color:var(--line);background:var(--card);text-decoration:none;}
+
+  /* ---------- hero ---------- */
+  .hero{padding:54px 0 30px;}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin:0 0 14px;}
+  h1{font-size:clamp(26px,4.2vw,42px);line-height:1.25;margin:0 0 16px;font-weight:850;letter-spacing:.01em;}
+  h1 .hl-g{color:#4ade80;}
+  h1 .hl-r{color:#f87171;}
+  h1 .hl-y{color:#fde047;}
+  .lead{max-width:920px;color:var(--ink-dim);font-size:16px;margin:0 0 20px;}
+  .engine-note{
+    display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;
+    font-size:13.5px;color:var(--ink-dim);
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 16px;margin:0;
+  }
+  .status-dot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;flex:none;}
+  .status-dot.static{background:var(--amber);box-shadow:0 0 8px rgba(251,191,36,.7);}
+  .status-dot.err{background:#f87171;box-shadow:0 0 8px #f87171;}
+
+  /* ---------- sections / cards ---------- */
+  section.block{padding:34px 0 8px;scroll-margin-top:66px;}
+  @media (max-width:900px){ section.block{scroll-margin-top:108px;} }
+  @media (max-width:640px){
+    .topnav{position:static;}
+    section.block{scroll-margin-top:14px;}
+  }
+  .card{
+    background:linear-gradient(180deg,var(--card) 0%,var(--bg-soft) 100%);
+    border:1px solid var(--line);border-radius:18px;padding:26px 28px;
+    box-shadow:0 18px 44px rgba(0,0,0,.32);
+  }
+  .sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 6px;}
+  .sec-no{
+    font-family:var(--mono);font-size:13px;font-weight:700;color:#0b0f16;
+    background:linear-gradient(135deg,#7dd3fc,#38bdf8);border-radius:7px;padding:2px 9px;letter-spacing:.08em;
+  }
+  h2{font-size:clamp(20px,2.6vw,27px);margin:0;font-weight:800;}
+  .sec-meta{font-family:var(--mono);font-size:12.5px;color:var(--ink-faint);margin:2px 0 18px;}
+  .sec-sub{color:var(--ink-dim);font-size:14.5px;margin:0 0 22px;max-width:980px;}
+  h3{font-size:16.5px;margin:0 0 10px;font-weight:750;}
+  p.note{color:var(--ink-dim);font-size:14px;margin:10px 0 0;}
+
+  .duo{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;}
+  .frame-card{flex:1 1 380px;min-width:300px;background:var(--card-2);border:1px solid var(--line-soft);border-radius:14px;padding:18px 18px 16px;}
+  .frame-card.wide{flex:1 1 520px;}
+  .frame-title{display:flex;align-items:center;gap:10px;font-weight:750;font-size:15.5px;margin-bottom:4px;}
+  .frame-tag{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid rgba(103,232,249,.35);background:rgba(103,232,249,.08);border-radius:6px;padding:1px 7px;}
+  .frame-caption{font-size:13.5px;color:var(--ink-dim);margin:12px 0 0;}
+  .frame-caption b{color:var(--ink);}
+
+  /* ---------- pixel grids ---------- */
+  .frame{display:inline-block;}
+  .ruler-x{display:grid;margin-left:22px;height:17px;margin-bottom:3px;}
+  .ruler-y{display:grid;width:18px;margin-right:4px;}
+  .ruler span{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--ink-faint);user-select:none;}
+  .frame-row{display:flex;align-items:stretch;}
+  .pixel-grid{
+    position:relative;display:grid;border:1px solid #39415a;border-radius:8px;overflow:hidden;
+    background:#0a0c11;
+  }
+  .grid-md{--cell:clamp(21px,4.3vw,34px);}
+  .grid-lg{--cell:clamp(28px,6.4vw,46px);}
+  .grid-sm{--cell:clamp(15px,2.9vw,23px);}
+  .cell{
+    width:var(--cell);height:var(--cell);
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--cell) * .32);font-weight:800;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);
+  }
+  .cell.covered{
+    background:repeating-linear-gradient(45deg,#3b4150 0 5px,#5a6172 5px 10px) !important;
+    color:#f3f4f6;letter-spacing:.05em;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);
+  }
+  .cell.kind-both{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);}
+  .cell.kind-both::after{content:"";width:26%;height:26%;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);}
+  .cell.kind-a{box-shadow:inset 0 0 0 3px var(--blue);}
+  .cell.kind-b{box-shadow:inset 0 0 0 3px var(--amber);}
+  .window-overlay{
+    position:absolute;z-index:4;pointer-events:none;
+    border:2px dashed var(--cyan);border-radius:7px;
+    background:rgba(103,232,249,.10);
+    box-shadow:0 0 0 1px rgba(6,10,18,.55), 0 0 18px rgba(103,232,249,.25);
+  }
+  .ov-count{
+    position:absolute;top:3px;right:3px;
+    font-family:var(--mono);font-size:11px;font-weight:800;color:#08121a;
+    background:var(--cyan);border-radius:5px;padding:0 6px;line-height:1.5;
+  }
+
+  /* ---------- formula chips / stats ---------- */
+  .formula-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-top:22px;}
+  .formula{
+    background:#10141d;border:1px solid var(--line-soft);border-radius:12px;padding:13px 16px;
+  }
+  .formula .eq{font-family:var(--mono);font-size:19px;font-weight:800;letter-spacing:.02em;}
+  .formula .eq .muted{color:var(--ink-faint);}
+  .formula .desc{font-size:12.8px;color:var(--ink-dim);margin-top:3px;}
+  .formula.accent{border-color:rgba(103,232,249,.35);background:rgba(103,232,249,.05);}
+  .formula.danger{border-color:rgba(248,113,113,.35);background:rgba(255,0,0,.05);}
+
+  .diff-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:30px;align-items:start;}
+  @media (max-width:920px){.diff-layout{grid-template-columns:1fr;}}
+  .legend{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px;}
+  .legend li{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--ink-dim);}
+  .swatch{width:26px;height:26px;border-radius:6px;flex:none;margin-top:2px;border:1px solid rgba(255,255,255,.25);}
+  .swatch.dark-edge{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+  .legend b{color:var(--ink);}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 4px;}
+  .stat{background:#10141d;border:1px solid var(--line-soft);border-radius:12px;padding:12px 10px;text-align:center;}
+  .stat .v{font-family:var(--mono);font-size:30px;font-weight:850;line-height:1.1;}
+  .stat .k{font-size:12px;color:var(--ink-faint);margin-top:4px;}
+  .v.c-green{color:#4ade80;text-shadow:0 0 18px rgba(0,255,0,.35);}
+  .v.c-cyan{color:var(--cyan);}
+  .v.c-red{color:#f87171;}
+  .window-legend{display:grid;gap:8px;margin-top:14px;}
+  .wl-item{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink-dim);background:#10141d;border:1px solid var(--line-soft);border-radius:10px;padding:8px 12px;}
+  .wl-item .wl-text{min-width:0;}
+  .wl-box{width:22px;height:16px;border:2px dashed var(--cyan);border-radius:4px;background:rgba(103,232,249,.12);flex:none;}
+
+  .zero-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px;}
+  .zero-card{background:var(--card-2);border:1px solid var(--line-soft);border-radius:14px;padding:20px;}
+  .zero-card .badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-weight:800;font-size:15px;border-radius:999px;padding:5px 14px;margin-bottom:12px;}
+  .badge.zero-mask{color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);}
+  .badge.zero-same{color:#a5f3fc;background:rgba(103,232,249,.1);border:1px solid rgba(103,232,249,.4);}
+  .badge .n{font-size:19px;}
+  .same-pair{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 4px;}
+  .eq-sign{font-family:var(--mono);font-size:30px;font-weight:800;color:var(--cyan);}
+  .ledger-banner{
+    margin-top:20px;border:1px dashed rgba(251,191,36,.5);background:rgba(251,191,36,.06);
+    border-radius:12px;padding:13px 18px;font-size:14px;color:#fde68a;
+  }
+
+  /* ---------- yellow section ---------- */
+  .yellow-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start;}
+  .toggle-row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 14px;}
+  .toggle-btn{
+    font-family:var(--sans);font-size:13.5px;font-weight:700;cursor:pointer;
+    color:var(--ink-dim);background:#10141d;border:1px solid var(--line);border-radius:999px;padding:8px 16px;
+    transition:all .15s ease;
+  }
+  .toggle-btn:hover{color:var(--ink);border-color:#46506a;}
+  .toggle-btn[aria-pressed="true"]{color:#0b0f16;background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 16px rgba(255,255,0,.28);}
+  .count-pill{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:14px;background:#10141d;border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin-bottom:6px;}
+  .count-pill b{font-size:22px;}
+  .count-pill b.zero{color:#9aa3b2;}
+  .count-pill b.four{color:#f87171;text-shadow:0 0 14px rgba(255,0,0,.4);}
+  #yellow-status{font-size:13.5px;color:var(--ink-dim);margin:8px 0 0;min-height:42px;}
+
+  /* ---------- ledger table ---------- */
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;}
+  table.ledger{width:100%;border-collapse:collapse;min-width:860px;font-size:13.6px;}
+  .ledger caption{caption-side:top;text-align:left;padding:0 2px 12px;color:var(--ink-dim);font-size:13.5px;}
+  .ledger th,.ledger td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top;}
+  .ledger thead th{background:#10141d;color:var(--ink-faint);font-size:12px;letter-spacing:.08em;text-transform:uppercase;position:sticky;top:52px;}
+  .ledger tbody tr:nth-child(even){background:rgba(255,255,255,.018);}
+  .ledger tbody tr:hover{background:rgba(103,232,249,.045);}
+  .ledger .rid{font-family:var(--mono);color:var(--ink-faint);white-space:nowrap;}
+  .ledger .scene{color:var(--ink);font-weight:650;min-width:230px;}
+  .ledger .cfg{color:var(--ink-dim);font-size:12.8px;min-width:190px;}
+  .ledger .cnt{font-family:var(--mono);font-weight:850;font-size:16px;white-space:nowrap;text-align:center;}
+  .cnt.c0{color:#9aa3b2;}
+  .cnt.c2{color:var(--cyan);}
+  .cnt.c4{color:#f87171;}
+  .cnt.c1{color:#4ade80;}
+  .cnt.c6,.cnt.c8,.cnt.c12,.cnt.c20,.cnt.c24,.cnt.c36,.cnt.c40{color:#e7eaf2;}
+  .ledger .note-cell{color:var(--ink-faint);font-size:12.8px;min-width:170px;}
+  .group-row td{background:#0e1219 !important;font-family:var(--sans);font-size:12px;letter-spacing:.14em;color:var(--cyan);font-weight:800;}
+  .pill{display:inline-block;border-radius:5px;padding:0 7px;font-size:11.5px;font-weight:800;font-family:var(--mono);}
+  .pill.acc-a{color:#fde68a;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.4);}
+  .pill.acc-b{color:#a5f3fc;background:rgba(103,232,249,.12);border:1px solid rgba(103,232,249,.4);}
+  .pill.keep{color:#fde047;background:rgba(255,255,0,.1);border:1px solid rgba(255,255,0,.35);}
+  .ledger-foot{margin-top:14px;font-size:13.5px;color:var(--ink-dim);}
+
+  /* ---------- final single cell ---------- */
+  .final-card{border-color:rgba(103,232,249,.28);background:linear-gradient(180deg,#18202e 0%,var(--bg-soft) 100%);}
+  .final-pair{display:flex;align-items:center;gap:clamp(18px,4vw,46px);flex-wrap:wrap;justify-content:center;padding:10px 0 6px;}
+  .final-item{text-align:center;}
+  .big-pixel{
+    width:clamp(84px,15vw,128px);height:clamp(84px,15vw,128px);border-radius:10px;
+    box-shadow:0 0 0 1px #3a4150, 0 16px 40px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08);
+    margin:0 auto 12px;
+  }
+  .pixel-meta{font-size:14px;color:var(--ink-dim);}
+  .pixel-meta b{display:block;color:var(--ink);font-size:15.5px;}
+  .final-arrow{font-family:var(--mono);font-size:clamp(28px,4vw,44px);color:var(--cyan);font-weight:800;}
+  .final-result{max-width:430px;}
+  .result-chip{
+    display:inline-flex;align-items:center;gap:12px;font-size:15px;font-weight:700;
+    border-radius:12px;padding:12px 20px;margin-bottom:12px;
+    background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.45);color:#bbf7d0;
+  }
+  .result-chip b{font-family:var(--mono);font-size:30px;color:#4ade80;text-shadow:0 0 18px rgba(74,222,128,.5);}
+  .threshold-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:22px;}
+  .tnote{background:#10141d;border:1px solid var(--line-soft);border-radius:12px;padding:14px 18px;font-size:13.6px;color:var(--ink-dim);}
+  .tnote b{color:var(--ink);}
+  .tnote .mini-swatch{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 5px;border:1px solid rgba(255,255,255,.2);}
+  .stop-line{
+    text-align:center;margin:30px 0 6px;padding-top:24px;border-top:1px solid var(--line-soft);
+    font-size:17px;font-weight:800;letter-spacing:.06em;color:var(--ink);
+  }
+  .stop-line .stop-mark{display:inline-block;width:12px;height:12px;background:var(--cyan);border-radius:2px;margin-right:10px;vertical-align:-1px;box-shadow:0 0 12px var(--cyan);}
+  .stop-sub{text-align:center;color:var(--ink-faint);font-size:12.5px;font-family:var(--mono);margin:6px 0 0;}
+
+  @media (max-width:640px){
+    .card{padding:20px 16px;}
+    .hero{padding:38px 0 20px;}
+    .nav-links{gap:2px;}
+    .nav-links a{font-size:12px;padding:4px 8px;}
+    .stat-row{grid-template-columns:1fr 1fr 1fr;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    *{transition:none !important;animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="页面目录">
+  <div class="wrap">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>帧差账本 frame-diff-lab</div>
+    <div class="nav-links">
+      <a href="#ledger">计数单子</a>
+      <a href="#frames">① 8×5 两帧</a>
+      <a href="#diff">② 左绿右红 4 点</a>
+      <a href="#zeros">③ 两个 0</a>
+      <a href="#yellow">④ 6×4 黄列</a>
+      <a href="#final">⑤ 黑对灰 23</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">two frames · overlapping red lights · the pixels that do not match</p>
+    <h1>两帧灯图叠在一起：<span class="hl-r">8×5 红灯</span>、<span class="hl-g">左绿右红 4 点</span>、<span class="hl-y">6×4 黄列</span>、<span style="color:#cbd5e1">纯黑对灰 23</span></h1>
+    <p class="lead">
+      本页把题目里的每一笔账都画成格子：8 乘 5（宽 8、高 5、共 40 点）的两帧红灯，
+      错开后真正换色的只有横 2 与横 5 各竖 1、竖 2 两格，共 4 点——横 2 两格画绿 <code>rgb(0,255,0)</code>，
+      横 5 两格画红 <code>rgb(255,0,0)</code>；6 乘 4 那张横 2 的 4 个点是黄 <code>rgb(255,255,0)</code> 列；
+      最后一格是纯黑对上灰 <code>23,23,23</code>。所有计数都用仓库里的 <code>index.js</code>（pixelmatch v8，OKLab HyAB）逐场景跑过。
+    </p>
+    <p class="engine-note" id="engine-note">
+      <span class="status-dot static" aria-hidden="true"></span>
+      <span>正在用仓库 <code>./index.js</code> 复算本页全部账目…</span>
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 计数单子 ================= -->
+  <section class="block" id="ledger" aria-labelledby="ledger-h">
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-no">LEDGER</span>
+        <h2 id="ledger-h">计数单子：每一笔账都留下</h2>
+      </div>
+      <p class="sec-sub">配置不同就分行记，不合并、不抵消。盖住四格得到的 0 与两帧完全相同得到的 0 是两笔账；黄点不计入的 0 与算进去的 4 都在单子上；灰 12 在门槛 0.05 与默认门槛下的两张结果分开留。</p>
+      <div class="table-scroll">
+        <table class="ledger">
+          <caption>表：本页全部比对结果（数字均由 /workspace/index.js 实测）</caption>
+          <thead>
+            <tr><th>编号</th><th>场景</th><th>配置 / 口径</th><th>计入差异</th><th>备注</th></tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="5">A · 8×5 红灯叠帧（底色 rgb(40,40,40)，红灯 rgb(220,30,30)）</td></tr>
+            <tr><td class="rid">L1</td><td class="scene">第一帧红灯块：横 2、3、4 × 竖 1、2</td><td class="cfg">3 列 × 2 行</td><td class="cnt c6">6</td><td class="note-cell">第一帧的红灯点数</td></tr>
+            <tr><td class="rid">L2</td><td class="scene">第二帧红灯块：横 3、4、5 × 竖 1、2</td><td class="cfg">3 列 × 2 行</td><td class="cnt c6">6</td><td class="note-cell">第二帧的红灯点数</td></tr>
+            <tr><td class="rid">L3</td><td class="scene">两块红灯合起来占的格子（并集）</td><td class="cfg">6 + 6 − 重合 4</td><td class="cnt c8">8</td><td class="note-cell">重合的 4 个点被数了两次</td></tr>
+            <tr><td class="rid">L4</td><td class="scene">重合区：横 3、横 4 × 竖 1、2</td><td class="cfg">两帧都是红灯，颜色没变</td><td class="cnt c4">4 格</td><td class="note-cell">占着但不进入差异</td></tr>
+            <tr><td class="rid">L5</td><td class="scene">整张图点数</td><td class="cfg">宽 8 × 高 5</td><td class="cnt c40">40</td><td class="note-cell">—</td></tr>
+            <tr><td class="rid">L6</td><td class="scene">两帧每个点都相同的部分</td><td class="cfg">40 − 4</td><td class="cnt c36">36</td><td class="note-cell">其余 36 个点两帧相同</td></tr>
+            <tr><td class="rid">L7</td><td class="scene">整张差异：横 2 两格（绿）+ 横 5 两格（红）</td><td class="cfg">threshold 0.1；diffColorAlt 绿、diffColor 红</td><td class="cnt c4">4</td><td class="note-cell">整张的差异是 4，不是 6</td></tr>
+
+            <tr class="group-row"><td colspan="5">B · 2×2 窗口量法（windowSize = 2）</td></tr>
+            <tr><td class="rid">L8</td><td class="scene">任意 2×2 滑动窗口里的最大差异数</td><td class="cfg">windowSize: 2</td><td class="cnt c2">2</td><td class="note-cell">窗口里最多 2 个差异</td></tr>
+            <tr><td class="rid">L9</td><td class="scene">整张比窗口多出的差异</td><td class="cfg">4 − 2</td><td class="cnt c2">2</td><td class="note-cell">两列相距太远，进不了同一个 2×2 窗口</td></tr>
+
+            <tr class="group-row"><td colspan="5">C · 两个 0，两笔账</td></tr>
+            <tr><td class="rid">L10</td><td class="scene">盖住四格（横2竖1/2、横5竖1/2）后再比</td><td class="cfg">ignoreMask 非零即跳过</td><td class="cnt c0">0</td><td class="note-cell"><span class="pill acc-a">账 A · 盖住的 0</span> 图并不一样，被盖处底下仍不同</td></tr>
+            <tr><td class="rid">L11</td><td class="scene">两帧完全相同（每个点都一样）</td><td class="cfg">逐点相等 → identical 快速路径</td><td class="cnt c0">0</td><td class="note-cell"><span class="pill acc-b">账 B · 相同的 0</span> 图本来就一样</td></tr>
+
+            <tr class="group-row"><td colspan="5">D · 6×4 黄列（横 2 一列 4 点，黄 rgb(255,255,0)）</td></tr>
+            <tr><td class="rid">L12</td><td class="scene">整张图点数</td><td class="cfg">宽 6 × 高 4</td><td class="cnt c24">24</td><td class="note-cell">—</td></tr>
+            <tr><td class="rid">L13</td><td class="scene">黄列：横 2、竖 0–3</td><td class="cfg">帧1 灰 rgb(128,128,128) → 帧2 纯黑；AA 检测判为抗锯齿</td><td class="cnt c4">4 黄点</td><td class="note-cell">24 个点里这 4 个黄点单独占一列</td></tr>
+            <tr><td class="rid">L14</td><td class="scene">黄列以外两帧相同的点</td><td class="cfg">24 − 4</td><td class="cnt c20">20</td><td class="note-cell">横 0、1 与横 3、4、5 全部一致</td></tr>
+            <tr><td class="rid">L15</td><td class="scene">默认计入的差异（黄点排除）</td><td class="cfg">includeAA: false，threshold 0.1</td><td class="cnt c0">0</td><td class="note-cell">黄点仍是 4 个</td></tr>
+            <tr><td class="rid">L16</td><td class="scene">门槛收到 0 再跑</td><td class="cfg">threshold: 0（AA 判定独立于门槛）</td><td class="cnt c0">0</td><td class="note-cell">计入仍是 0，黄点仍是 4</td></tr>
+            <tr><td class="rid">L17</td><td class="scene">把这 4 个黄点算进差异</td><td class="cfg">includeAA: true</td><td class="cnt c4">4</td><td class="note-cell"><span class="pill keep">0 与 4 都留单</span> 黄点没有了</td></tr>
+
+            <tr class="group-row"><td colspan="5">E · 单格门槛边界（一张一张分开留）</td></tr>
+            <tr><td class="rid">L18</td><td class="scene">纯黑 rgb(0,0,0) 对灰 22 rgb(22,22,22) <span class="mini-swatch" style="background:#161616"></span>#161616</td><td class="cfg">默认门槛 threshold 0.1</td><td class="cnt c0">0</td><td class="note-cell">22 与 23 只差 1，结果一个 0</td></tr>
+            <tr><td class="rid">L19</td><td class="scene">纯黑 rgb(0,0,0) 对灰 23 rgb(23,23,23) <span class="mini-swatch" style="background:#171717"></span>#171717</td><td class="cfg">默认门槛 threshold 0.1</td><td class="cnt c1">1</td><td class="note-cell"><span class="pill keep">页面最后一格</span> 结果一个 1</td></tr>
+            <tr><td class="rid">L20</td><td class="scene">纯黑对灰 12 rgb(12,12,12) <span class="mini-swatch" style="background:#0c0c0c"></span>#0C0C0C</td><td class="cfg">门槛改成 threshold 0.05</td><td class="cnt c1">1</td><td class="note-cell">0.05 这一张</td></tr>
+            <tr><td class="rid">L21</td><td class="scene">纯黑对灰 12 rgb(12,12,12) <span class="mini-swatch" style="background:#0c0c0c"></span>#0C0C0C</td><td class="cfg">默认门槛 threshold 0.1</td><td class="cnt c0">0</td><td class="note-cell">默认这一张，与 L20 分开留</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ledger-foot">读法：L7 的 4 是真正换色的格子数；L8 的 2 是窗口内上限；L10 与 L11 同为 0 但账目性质不同；L15/L16 与 L17 是同一列黄点的两种口径；L18/L19 是默认门槛的 22→0、23→1 边界，L20/L21 是灰 12 在两个门槛下的一对结果。</p>
+    </div>
+  </section>
+
+  <!-- ================= 展品一：8x5 两帧 ================= -->
+  <section class="block" id="frames" aria-labelledby="frames-h">
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-no">EXHIBIT 01</span>
+        <h2 id="frames-h">8 乘 5 的两帧红灯</h2>
+      </div>
+      <p class="sec-meta">宽 8 · 高 5 · 40 个点　|　底色 rgb(40,40,40) = #282828　|　红灯 rgb(220,30,30) = #DC1E1E　|　横 = x（0 起，从左到右），竖 = y（0 起，从上到下）</p>
+      <p class="sec-sub">两帧各是一个 3 列 × 2 行的红灯块，横向错开一格：第一帧占横 2、3、4；第二帧占横 3、4、5；竖都是 1、2。</p>
+
+      <div class="duo">
+        <div class="frame-card">
+          <div class="frame-title">第一帧 <span class="frame-tag">FRAME A · 6 点</span></div>
+          <div id="frame-a-host"></div>
+          <p class="frame-caption">红灯位置：<b>横 2、3、4 × 竖 1、2</b>，一共 <b>6</b> 个点。</p>
+        </div>
+        <div class="frame-card">
+          <div class="frame-title">第二帧 <span class="frame-tag">FRAME B · 6 点</span></div>
+          <div id="frame-b-host"></div>
+          <p class="frame-caption">红灯位置：<b>横 3、4、5 × 竖 1、2</b>，一共 <b>6</b> 个点。</p>
+        </div>
+      </div>
+
+      <div class="formula-strip">
+        <div class="formula">
+          <div class="eq">6 + 6 = 12</div>
+          <div class="desc">两块红灯各自 6 个点，先相加。</div>
+        </div>
+        <div class="formula accent">
+          <div class="eq">12 − 4 = 8</div>
+          <div class="desc">重合的横 3、横 4（竖 1、2）共 4 格被数了两次 → 两块红灯合起来占 <b>8</b> 格。</div>
+        </div>
+        <div class="formula">
+          <div class="eq">8 − 4 = 4</div>
+          <div class="desc">重合的 4 格两帧都是红灯、颜色没变；只有横 2 与横 5 的各 2 格真正换色。</div>
+        </div>
+        <div class="formula">
+          <div class="eq">40 − 4 = 36</div>
+          <div class="desc">整张 40 个点里，其余 <b>36</b> 个点两帧相同。</div>
+        </div>
+      </div>
+
+      <div class="frame-card wide" style="margin-top:18px;">
+        <div class="frame-title">两块红灯的并集（8 格）<span class="frame-tag">UNION · 8 CELLS</span></div>
+        <div class="duo" style="align-items:center;">
+          <div id="union-host"></div>
+          <ul class="legend" style="margin:0;">
+            <li><span class="swatch" style="background:#dc1e1e;"></span><span><b>红色实心</b>＝两块灯合起来占到的格子，共 8 格。</span></li>
+            <li><span class="swatch" style="background:#dc1e1e;box-shadow:inset 0 0 0 2px #fff;"></span><span><b>白圈</b>＝两帧都占：横 3、横 4 × 竖 1、2，共 4 格，颜色没变。</span></li>
+            <li><span class="swatch" style="background:#dc1e1e;box-shadow:inset 0 0 0 3px #38bdf8;"></span><span><b>青框</b>＝只有第一帧占：横 2 两格（后来在差异图里是绿）。</span></li>
+            <li><span class="swatch" style="background:#dc1e1e;box-shadow:inset 0 0 0 3px #fbbf24;"></span><span><b>黄框</b>＝只有第二帧占：横 5 两格（后来在差异图里是红）。</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 展品二：绿红差异 + 窗口 ================= -->
+  <section class="block" id="diff" aria-labelledby="diff-h">
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-no">EXHIBIT 02</span>
+        <h2 id="diff-h">差异图：左绿右红的 4 个点</h2>
+      </div>
+      <p class="sec-meta">绿 = rgb(0,255,0) #00FF00（第二帧更暗，diffColorAlt）　|　红 = rgb(255,0,0) #FF0000（第二帧更亮，diffColor）</p>
+      <p class="sec-sub">把两帧逐点比较后输出：横 2 的两格从红灯变成底色，第二帧更暗，画绿；横 5 的两格从底色变成红灯，第二帧更亮，画红。<b>绿在左，红在右</b>，每列各竖 1、竖 2 两格。整张差异是 4，不是 6。</p>
+
+      <div class="diff-layout">
+        <div class="frame-card">
+          <div class="frame-title">差异输出（8×5）<span class="frame-tag">DIFF · 4</span></div>
+          <div id="diff-host"></div>
+          <p class="frame-caption">虚线框是两个 <b>2×2</b> 量窗：左窗罩住绿列，右窗罩住红列，窗角数字是窗内差异数。</p>
+        </div>
+
+        <div>
+          <ul class="legend">
+            <li><span class="swatch" style="background:#00ff00;"></span><span><b>绿 · 横 2 竖 1、竖 2（2 格）</b><br>第一帧红 <code>220,30,30</code> → 第二帧底 <code>40,40,40</code>：第二帧更暗。</span></li>
+            <li><span class="swatch" style="background:#ff0000;"></span><span><b>红 · 横 5 竖 1、竖 2（2 格）</b><br>第一帧底 <code>40,40,40</code> → 第二帧红 <code>220,30,30</code>：第二帧更亮。</span></li>
+            <li><span class="swatch dark-edge" style="background:#282828;"></span><span><b>深底格</b>＝两帧相同的 36 点，以及重合区那 4 个同红格（图中按底色展示）。</span></li>
+          </ul>
+
+          <div class="stat-row">
+            <div class="stat"><div class="v c-red">4</div><div class="k">整张差异</div></div>
+            <div class="stat"><div class="v c-cyan">2</div><div class="k">2×2 窗口最多</div></div>
+            <div class="stat"><div class="v c-green">+2</div><div class="k">整张比窗口多</div></div>
+          </div>
+
+          <div class="window-legend">
+            <div class="wl-item"><span class="wl-box"></span><span><b>窗口 Wₗ</b>：横 2–3 × 竖 1–2，框内恰好 2 个绿点。</span></div>
+            <div class="wl-item"><span class="wl-box"></span><span><b>窗口 Wᵣ</b>：横 4–5 × 竖 1–2，框内恰好 2 个红点。</span></div>
+            <div class="wl-item"><span class="wl-text">用 2 乘 2 的窗口去量，窗口里最多 2 个差异；整张的 4 比窗口里的 2 多出 <b>2</b>（<code>windowSize: 2</code> 的返回值就是 2）。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 两个 0 ================= -->
+  <section class="block" id="zeros" aria-labelledby="zeros-h">
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-no">TWO ZEROS</span>
+        <h2 id="zeros-h">盖住四格得到的 0，和完全相同得到的 0</h2>
+      </div>
+      <p class="sec-sub">两个结果都写作 0，但前一笔的图并不一样，后一笔的图每个点都一样——这是两笔账。</p>
+      <div class="zero-duo">
+        <div class="zero-card">
+          <span class="badge zero-mask"><span class="n">0</span> 账 A · ignoreMask 盖住四格</span>
+          <div id="mask-host"></div>
+          <p class="note">把 <b>横 2 竖 1、横 2 竖 2、横 5 竖 1、横 5 竖 2</b> 这四格盖住再比，差异变成 <b>0</b>。<br>
+          但盖住的这次图并不一样：<b>横 2</b> 仍是第一帧的红、第二帧的灰；<b>横 5</b> 相反。0 是这四格被跳过之后的计数，不是颜色真的一致。</p>
+        </div>
+        <div class="zero-card">
+          <span class="badge zero-same"><span class="n">0</span> 账 B · 两帧完全相同</span>
+          <div class="same-pair">
+            <div id="same-a-host"></div>
+            <span class="eq-sign" aria-hidden="true">=</span>
+            <div id="same-b-host"></div>
+          </div>
+          <p class="note">两帧每个点都一样（这里两帧都是同一幅 8×5 红灯图），引擎在逐点比较前就发现 <code>a32[i] === b32[i]</code>，走 identical 快速路径返回 <b>0</b>。这一笔的图<b>每个点都一样</b>。</p>
+        </div>
+      </div>
+      <div class="ledger-banner">单子上 L10 与 L11 各占一行：同样是 0，一个来自「盖住仍然不同的四格」，一个来自「本来就逐点相同」。</div>
+    </div>
+  </section>
+
+  <!-- ================= 展品三：6x4 黄列 ================= -->
+  <section class="block" id="yellow" aria-labelledby="yellow-h">
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-no">EXHIBIT 03</span>
+        <h2 id="yellow-h">6 乘 4：单独占一列的 4 个黄点</h2>
+      </div>
+      <p class="sec-meta">宽 6 · 高 4 · 共 24 点　|　纯黑 #000000　|　灰 128 = rgb(128,128,128) #808080　|　纯白 #FFFFFF　|　黄 = rgb(255,255,0) #FFFF00</p>
+      <p class="sec-sub">第一帧：横 0、横 1 纯黑，横 2 是灰 128，横 3、4、5 纯白。第二帧：横 0、1、2 纯黑，横 3、4、5 纯白。只有横 2 这一列不同，4 个点。</p>
+
+      <div class="yellow-layout">
+        <div class="frame-card">
+          <div class="frame-title">第一帧（6×4）<span class="frame-tag">FRAME A</span></div>
+          <div id="yellow-a-host"></div>
+          <p class="frame-caption">横 0、1＝纯黑；<b>横 2＝灰 128</b>；横 3、4、5＝纯白。</p>
+        </div>
+        <div class="frame-card">
+          <div class="frame-title">第二帧（6×4）<span class="frame-tag">FRAME B</span></div>
+          <div id="yellow-b-host"></div>
+          <p class="frame-caption">横 0、1、2＝纯黑；横 3、4、5＝纯白。</p>
+        </div>
+        <div class="frame-card">
+          <div class="frame-title">差异输出：黄列 <span class="frame-tag" id="yellow-mode-tag">AA 排除</span></div>
+          <div id="yellow-out-host"></div>
+          <div class="toggle-row" role="group" aria-label="黄点口径切换">
+            <button class="toggle-btn" id="btn-aa" type="button" aria-pressed="true">默认：黄点不计入 → 0</button>
+            <button class="toggle-btn" id="btn-include" type="button" aria-pressed="false">算进差异 includeAA → 4</button>
+          </div>
+          <div class="count-pill">计入差异 <b class="zero" id="yellow-count">0</b></div>
+          <p id="yellow-status">默认口径（includeAA=false）：横 2 列 4 格被抗锯齿检测识别，画成黄 rgb(255,255,0)，不计入差异——计入的数是 0，黄点仍是 4。门槛收到 0（threshold=0）时结果不变：仍是 0，黄点仍是 4。</p>
+        </div>
+      </div>
+
+      <div class="formula-strip">
+        <div class="formula">
+          <div class="eq">24 − 4 = 20</div>
+          <div class="desc">黄列以外的 <b>20</b> 个点两帧相同。</div>
+        </div>
+        <div class="formula accent">
+          <div class="eq">黄点不进差异 → 0</div>
+          <div class="desc">默认（以及门槛 0）口径：4 个黄点只做标记，计数为 0。</div>
+        </div>
+        <div class="formula danger">
+          <div class="eq">黄点算进差异 → 4</div>
+          <div class="desc">includeAA=true 后这一列 4 格全部计入，黄点没有了。<b>0 和 4 都留在单子上（L15–L17）。</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 展品四（最后一格）：黑对灰23 ================= -->
+  <section class="block" id="final" aria-labelledby="final-h">
+    <div class="card final-card">
+      <div class="sec-head">
+        <span class="sec-no">EXHIBIT 04 · LAST</span>
+        <h2 id="final-h">再单看一个点：纯黑对上灰 23</h2>
+      </div>
+      <p class="sec-sub">1×1 的一格对比。默认门槛 <code>threshold = 0.1</code> 下，纯黑对灰 22 的差异是 0，纯黑对灰 23 的差异是 1——22 和 23 只差 1 个码值，结果一个是 0、一个是 1。</p>
+
+      <div class="final-pair">
+        <div class="final-item">
+          <div class="big-pixel" style="background:#000000;" role="img" aria-label="纯黑像素 rgb(0,0,0)"></div>
+          <div class="pixel-meta"><b>纯黑</b><code>rgb(0,0,0) · #000000</code></div>
+        </div>
+        <div class="final-arrow" aria-hidden="true">→</div>
+        <div class="final-item">
+          <div class="big-pixel" style="background:#171717;" role="img" aria-label="灰色 23 像素 rgb(23,23,23)"></div>
+          <div class="pixel-meta"><b>灰 23</b><code>rgb(23,23,23) · #171717</code></div>
+        </div>
+        <div class="final-result">
+          <div class="result-chip">默认门槛 0.1 · 计入差异 <b>1</b></div>
+          <p class="note" style="margin:0;">这一格由仓库引擎实测：<code>match(black, gray23, null, 1, 1)</code> 返回 <b style="color:#4ade80;">1</b>（测试 <code>OKLab metric uses Lr toe correction…</code> 亦断言灰 23 → 1）。</p>
+        </div>
+      </div>
+
+      <div class="threshold-notes">
+        <div class="tnote"><span class="mini-swatch" style="background:#161616"></span><b>灰 22（#161616）· 默认门槛 0.1</b>：纯黑对灰 22 返回 <b style="color:#9aa3b2;">0</b>。与上面的灰 23 仅差 1，跨过判定边界。（单子 L18 / L19）</div>
+        <div class="tnote"><span class="mini-swatch" style="background:#0c0c0c"></span><b>灰 12（#0C0C0C）· 门槛 0.05</b>：纯黑对灰 12 返回 <b style="color:#4ade80;">1</b>。0.05 这一张单独留（L20）。</div>
+        <div class="tnote"><span class="mini-swatch" style="background:#0c0c0c"></span><b>灰 12（#0C0C0C）· 默认门槛 0.1</b>：纯黑对灰 12 返回 <b style="color:#9aa3b2;">0</b>。默认这一张单独留（L21），不与 0.05 那张合并。</div>
+      </div>
+
+      <p class="stop-line"><span class="stop-mark" aria-hidden="true"></span>纯黑对上灰 23 的这一格，留下，停。</p>
+      <p class="stop-sub">frame-diff-lab · index.js（OKLab HyAB + toe-corrected Lr）· npm test 26 项全部通过</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 颜色与帧数据（与题目逐格一致，且经 index.js 实测） ============ */
+  var C = {
+    bg: '#282828',        // rgb(40,40,40) 底色
+    red: '#dc1e1e',       // rgb(220,30,30) 红灯
+    green: '#00ff00',     // rgb(0,255,0) 帧2更暗
+    diffRed: '#ff0000',   // rgb(255,0,0) 帧2更亮 / 普通差异
+    yellow: '#ffff00',    // rgb(255,255,0) AA 黄点
+    black: '#000000',
+    gray128: '#808080',
+    white: '#ffffff',
+    emptyUnion: '#191d26',
+    outBlack: '#e5e5e5'   // 引擎 drawGrayPixel 对纯黑在 alpha 0.1 下的截断输出 rgb(229)
+  };
+
+  function redA(x, y) { return x >= 2 && x <= 4 && y >= 1 && y <= 2; } // 第一帧
+  function redB(x, y) { return x >= 3 && x <= 5 && y >= 1 && y <= 2; } // 第二帧
+
+  var DIFF_MAP = {};
+  [[2, 1, C.green], [2, 2, C.green], [5, 1, C.diffRed], [5, 2, C.diffRed]].forEach(function (d) {
+    DIFF_MAP[d[0] + ',' + d[1]] = d[2];
+  });
+  var COVERED = { '2,1': 1, '2,2': 1, '5,1': 1, '5,2': 1 };
+
+  /* ============ 通用像素网格构建器（带横/竖坐标尺） ============ */
+  function mountFrame(host, opts) {
+    var w = opts.w, h = opts.h;
+    // the size class carries the --cell custom property; putting it on the frame
+    // wrapper lets both the grid cells and the coordinate rulers inherit the exact
+    // same cell size, so ruler tracks line up with columns/rows.
+    var frame = document.createElement('div');
+    frame.className = 'frame ' + (opts.cls || 'grid-md');
+
+    var xAxis = document.createElement('div');
+    xAxis.className = 'ruler ruler-x';
+    xAxis.style.gridTemplateColumns = 'repeat(' + w + ', var(--cell))';
+    for (var x = 0; x < w; x++) {
+      var sx = document.createElement('span');
+      sx.textContent = String(x);
+      xAxis.appendChild(sx);
+    }
+
+    var row = document.createElement('div');
+    row.className = 'frame-row';
+
+    var yAxis = document.createElement('div');
+    yAxis.className = 'ruler ruler-y';
+    yAxis.style.gridTemplateRows = 'repeat(' + h + ', var(--cell))';
+    for (var y = 0; y < h; y++) {
+      var sy = document.createElement('span');
+      sy.textContent = String(y);
+      yAxis.appendChild(sy);
+    }
+
+    var grid = document.createElement('div');
+    grid.className = 'pixel-grid';
+    grid.style.gridTemplateColumns = 'repeat(' + w + ', var(--cell))';
+    grid.style.gridTemplateRows = 'repeat(' + h + ', var(--cell))';
+    grid.setAttribute('role', 'img');
+    grid.setAttribute('aria-label', opts.ariaLabel || (w + ' 乘 ' + h + ' 像素图'));
+
+    for (var yy = 0; yy < h; yy++) {
+      for (var xx = 0; xx < w; xx++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        var color = opts.color(xx, yy);
+        cell.style.background = color;
+        cell.dataset.x = String(xx);
+        cell.dataset.y = String(yy);
+        if (opts.cellClass) {
+          var k = opts.cellClass(xx, yy);
+          if (k) cell.classList.add.apply(cell.classList, Array.isArray(k) ? k : [k]);
+        }
+        if (opts.content) {
+          var t = opts.content(xx, yy);
+          if (t) cell.textContent = t;
+        }
+        grid.appendChild(cell);
+      }
+    }
+
+    (opts.overlays || []).forEach(function (o) {
+      var ov = document.createElement('div');
+      ov.className = 'window-overlay';
+      ov.style.left = 'calc(var(--cell) * ' + o.x + ')';
+      ov.style.top = 'calc(var(--cell) * ' + o.y + ')';
+      ov.style.width = 'calc(var(--cell) * ' + o.w + ')';
+      ov.style.height = 'calc(var(--cell) * ' + o.h + ')';
+      var tag = document.createElement('span');
+      tag.className = 'ov-count';
+      tag.textContent = String(o.count);
+      ov.appendChild(tag);
+      grid.appendChild(ov);
+    });
+
+    row.appendChild(yAxis);
+    row.appendChild(grid);
+    frame.appendChild(xAxis);
+    frame.appendChild(row);
+    host.appendChild(frame);
+    return grid;
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---- 展品一：两帧 8×5 ---- */
+  mountFrame($('frame-a-host'), {
+    w: 8, h: 5, cls: 'grid-md', ariaLabel: '第一帧 8 乘 5：横2至4、竖1至2 为红灯共6点，其余底色 rgb(40,40,40)',
+    color: function (x, y) { return redA(x, y) ? C.red : C.bg; }
+  });
+  mountFrame($('frame-b-host'), {
+    w: 8, h: 5, cls: 'grid-md', ariaLabel: '第二帧 8 乘 5：横3至5、竖1至2 为红灯共6点，其余底色 rgb(40,40,40)',
+    color: function (x, y) { return redB(x, y) ? C.red : C.bg; }
+  });
+
+  /* ---- 并集 8 格 ---- */
+  mountFrame($('union-host'), {
+    w: 8, h: 5, cls: 'grid-sm', ariaLabel: '两块红灯并集共8格：白圈为两帧重合4格，青框为仅第一帧横2两格，黄框为仅第二帧横5两格',
+    color: function (x, y) { return (redA(x, y) || redB(x, y)) ? C.red : C.emptyUnion; },
+    cellClass: function (x, y) {
+      if (redA(x, y) && redB(x, y)) return 'kind-both';
+      if (redA(x, y)) return 'kind-a';
+      if (redB(x, y)) return 'kind-b';
+      return null;
+    }
+  });
+
+  /* ---- 展品二：绿红差异图 + 两个 2×2 窗口 ---- */
+  mountFrame($('diff-host'), {
+    w: 8, h: 5, cls: 'grid-md',
+    ariaLabel: '8乘5差异图：横2竖1竖2为绿色2点，横5竖1竖2为红色2点，共4个差异',
+    color: function (x, y) { return DIFF_MAP[x + ',' + y] || C.bg; },
+    overlays: [
+      { x: 2, y: 1, w: 2, h: 2, count: 2 }, // Wₗ：横2-3 × 竖1-2，含2个绿点
+      { x: 4, y: 1, w: 2, h: 2, count: 2 }  // Wᵣ：横4-5 × 竖1-2，含2个红点
+    ]
+  });
+
+  /* ---- 账目三：盖住四格 ---- */
+  mountFrame($('mask-host'), {
+    w: 8, h: 5, cls: 'grid-sm',
+    ariaLabel: '盖住横2与横5的四个差异格后比较，差异计数为0',
+    color: function (x, y) { return C.bg; },
+    cellClass: function (x, y) { return COVERED[x + ',' + y] ? 'covered' : null; },
+    content: function (x, y) { return COVERED[x + ',' + y] ? '遮' : ''; }
+  });
+
+  /* ---- 账目三：两帧完全相同（两幅相同的 A 帧） ---- */
+  mountFrame($('same-a-host'), {
+    w: 8, h: 5, cls: 'grid-sm', ariaLabel: '完全相同的第一帧',
+    color: function (x, y) { return redA(x, y) ? C.red : C.bg; }
+  });
+  mountFrame($('same-b-host'), {
+    w: 8, h: 5, cls: 'grid-sm', ariaLabel: '与第一帧逐点相同的第二帧',
+    color: function (x, y) { return redA(x, y) ? C.red : C.bg; }
+  });
+
+  /* ---- 展品三：6×4 两帧输入 ---- */
+  mountFrame($('yellow-a-host'), {
+    w: 6, h: 4, cls: 'grid-lg', ariaLabel: '6乘4第一帧：横0横1纯黑，横2灰128，横3横4横5纯白',
+    color: function (x) { return x <= 1 ? C.black : (x === 2 ? C.gray128 : C.white); }
+  });
+  mountFrame($('yellow-b-host'), {
+    w: 6, h: 4, cls: 'grid-lg', ariaLabel: '6乘4第二帧：横0横1横2纯黑，横3横4横5纯白',
+    color: function (x) { return x <= 2 ? C.black : C.white; }
+  });
+
+  /* ---- 展品三：黄列输出（可切换口径） ---- */
+  var yellowHost = $('yellow-out-host');
+  var yellowCount = $('yellow-count');
+  var yellowStatus = $('yellow-status');
+  var yellowTag = $('yellow-mode-tag');
+  var btnAa = $('btn-aa');
+  var btnInclude = $('btn-include');
+
+  function renderYellowOut(mode) {
+    yellowHost.innerHTML = '';
+    var counted = mode === 'include';
+    mountFrame(yellowHost, {
+      w: 6, h: 4, cls: 'grid-lg',
+      ariaLabel: counted
+        ? 'includeAA=true：横2列4格计入差异显示红色，计数4，黄点消失'
+        : '默认AA排除：横2列4格画黄色，计数0',
+      color: function (x) {
+        if (x === 2) return counted ? C.diffRed : C.yellow;
+        if (x === 0 || x === 1) return C.outBlack; // 引擎灰度输出：纯黑在 alpha 0.1 下 → rgb(229)
+        return C.white;
+      }
+    });
+    if (counted) {
+      yellowCount.textContent = '4';
+      yellowCount.className = 'four';
+      yellowTag.textContent = 'includeAA · 计入';
+      yellowStatus.textContent = 'includeAA=true：抗锯齿排除关闭，横 2 这一列 4 格全部作为差异计入，计数变成 4；黄点没有了，这一列按普通差异色画出（本页统一口径下即 diffColor 红）。';
+      btnInclude.setAttribute('aria-pressed', 'true');
+      btnAa.setAttribute('aria-pressed', 'false');
+    } else {
+      yellowCount.textContent = '0';
+      yellowCount.className = 'zero';
+      yellowTag.textContent = 'AA 排除';
+      yellowStatus.textContent = '默认口径（includeAA=false）：横 2 列 4 格被抗锯齿检测识别，画成黄 rgb(255,255,0)，不计入差异——计入的数是 0，黄点仍是 4。门槛收到 0（threshold=0）时结果不变：仍是 0，黄点仍是 4。';
+      btnAa.setAttribute('aria-pressed', 'true');
+      btnInclude.setAttribute('aria-pressed', 'false');
+    }
+  }
+  btnAa.addEventListener('click', function () { renderYellowOut('aa'); });
+  btnInclude.addEventListener('click', function () { renderYellowOut('include'); });
+  renderYellowOut('aa');
+
+  /* ============ 渐进增强：在 http(s) 下直接调用仓库 index.js 复算 ============ */
+  function setEngineNote(kind, html) {
+    var note = $('engine-note');
+    note.innerHTML = '<span class="status-dot ' + kind + '" aria-hidden="true"></span><span>' + html + '</span>';
+  }
+
+  (function engineCheck() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+      setEngineNote('static', '本页为自包含页面（可直接双击打开）。全部账目已由 Node 直接运行仓库 <code>index.js</code> 复算，仓库 <code>npm test</code> 26 项全部通过。');
+      return;
+    }
+    import('./index.js').then(function (mod) {
+      var match = mod.default;
+      var ok = true;
+      function eq(actual, expected, label) {
+        if (actual !== expected) { ok = false; console.warn('engine check mismatch:', label, actual, '!=', expected); }
+      }
+      var px = function (g) { return new Uint8Array([g, g, g, 255]); };
+      // 8×5
+      var W = 8, H = 5;
+      var fA = new Uint8Array(W * H * 4), fB = new Uint8Array(W * H * 4);
+      for (var i = 0; i < W * H; i++) {
+        var x = i % W, y = (i / W) | 0;
+        var aRed = x >= 2 && x <= 4 && y >= 1 && y <= 2;
+        var bRed = x >= 3 && x <= 5 && y >= 1 && y <= 2;
+        var pa = i * 4, pb = i * 4;
+        var ac = aRed ? [220, 30, 30] : [40, 40, 40];
+        var bc = bRed ? [220, 30, 30] : [40, 40, 40];
+        fA[pa] = ac[0]; fA[pa + 1] = ac[1]; fA[pa + 2] = ac[2]; fA[pa + 3] = 255;
+        fB[pb] = bc[0]; fB[pb + 1] = bc[1]; fB[pb + 2] = bc[2]; fB[pb + 3] = 255;
+      }
+      var gb = { threshold: 0.1, diffColor: [255, 0, 0], diffColorAlt: [0, 255, 0] };
+      eq(match(fA, fB, null, W, H, gb), 4, '8x5 total');
+      eq(match(fA, fB, null, W, H, Object.assign({}, gb, { windowSize: 2 })), 2, 'window2');
+      var mask = new Uint8Array(W * H);
+      [[2, 1], [2, 2], [5, 1], [5, 2]].forEach(function (p) { mask[p[1] * W + p[0]] = 1; });
+      eq(match(fA, fB, null, W, H, Object.assign({}, gb, { ignoreMask: mask })), 0, 'masked');
+      eq(match(fA, fA.slice(), null, W, H, gb), 0, 'identical');
+      // 6×4
+      var W2 = 6, H2 = 4;
+      var gA = new Uint8Array(W2 * H2 * 4), gB = new Uint8Array(W2 * H2 * 4);
+      for (var j = 0; j < W2 * H2; j++) {
+        var x2 = j % W2;
+        var ca = x2 <= 1 ? [0, 0, 0] : (x2 === 2 ? [128, 128, 128] : [255, 255, 255]);
+        var cb = x2 <= 2 ? [0, 0, 0] : [255, 255, 255];
+        var p2 = j * 4;
+        gA[p2] = ca[0]; gA[p2 + 1] = ca[1]; gA[p2 + 2] = ca[2]; gA[p2 + 3] = 255;
+        gB[p2] = cb[0]; gB[p2 + 1] = cb[1]; gB[p2 + 2] = cb[2]; gB[p2 + 3] = 255;
+      }
+      eq(match(gA, gB, null, W2, H2, { threshold: 0.1 }), 0, 'yellow default');
+      eq(match(gA, gB, null, W2, H2, { threshold: 0 }), 0, 'yellow threshold0');
+      eq(match(gA, gB, null, W2, H2, { includeAA: true }), 4, 'yellow includeAA');
+      // 单格
+      eq(match(px(0), px(22), null, 1, 1), 0, 'black vs 22 default');
+      eq(match(px(0), px(23), null, 1, 1), 1, 'black vs 23 default');
+      eq(match(px(0), px(12), null, 1, 1, { threshold: 0.05 }), 1, 'black vs 12 @0.05');
+      eq(match(px(0), px(12), null, 1, 1), 0, 'black vs 12 default');
+
+      if (ok) {
+        setEngineNote('', '已实时调用仓库 <code>./index.js</code> 复算：4（整张）· 2（2×2 窗口）· 0（盖住）· 0（相同）· 0/0/4（黄列三口径）· 0/1（灰22/23）· 1/0（灰12 @0.05/默认）——与单子全部一致 ✓');
+      } else {
+        setEngineNote('err', '引擎实时复算发现与单子不一致，请查看控制台；页面展示仍为已核对的静态账目。');
+      }
+    }).catch(function (err) {
+      setEngineNote('err', '仓库 <code>./index.js</code> 未能加载（' + String(err && err.message || err) + '）；本页格子与计数仍是 Node 实测核对过的内容。');
+    });
+  })();
+})();
+</script>
+</body>
+</html>
